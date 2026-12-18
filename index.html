@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Зимний чат — Windows Messenger</title>
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Tahoma, "MS Sans Serif", Verdana, sans-serif; font-size: 13px; }
+    body {
+      background: linear-gradient(180deg, #0b2545 0%, #1d4e89 55%, #3a6ea5 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      padding: 10px;
+      overflow: hidden;
+      position: relative;
+    }
+    .snow-container { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .snowflake { position: absolute; top: -20px; color: #ffffff; user-select: none; opacity: 0.85; animation: fall linear infinite; }
+    @keyframes fall { to { transform: translateY(105vh) rotate(360deg); } }
+
+    .xp-window {
+      position: relative; z-index: 1; width: 100%; max-width: 630px; height: 92vh; max-height: 760px;
+      background: #eef4fa; border: 3px solid #0047b3; border-top-left-radius: 8px; border-top-right-radius: 8px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); display: flex; flex-direction: column; overflow: hidden;
+    }
+    .xp-titlebar {
+      background: linear-gradient(180deg, #29a3ff 0%, #005ce6 10%, #004ec2 50%, #0066ff 90%, #003d99 100%);
+      padding: 6px 8px; display: flex; justify-content: space-between; align-items: center;
+      color: #fff; font-weight: bold; text-shadow: 1px 1px 1px #061c54; user-select: none;
+    }
+    .xp-title-left { display: flex; align-items: center; gap: 6px; }
+    .xp-controls { display: flex; gap: 3px; }
+    .xp-btn-win {
+      width: 21px; height: 21px; border: 1px solid #fff; border-radius: 3px;
+      background: linear-gradient(180deg, #5cb8ff 0%, #1a66d9 100%);
+      color: #fff; font-weight: bold; font-size: 11px; display: flex; align-items: center; justify-content: center; cursor: default;
+    }
+    .xp-btn-close { background: linear-gradient(180deg, #f3765e 0%, #d42f13 100%); }
+
+    .garland { background: #14284b; padding: 4px 0; display: flex; justify-content: space-around; align-items: center; border-bottom: 1px solid #7f9db9; }
+    .bulb { width: 10px; height: 10px; border-radius: 50%; animation: glow 1.4s infinite alternate; }
+    .bulb:nth-child(4n+1) { background: #ff4d4d; box-shadow: 0 0 8px #ff4d4d; animation-delay: 0s; }
+    .bulb:nth-child(4n+2) { background: #ffd11a; box-shadow: 0 0 8px #ffd11a; animation-delay: 0.35s; }
+    .bulb:nth-child(4n+3) { background: #33cc33; box-shadow: 0 0 8px #33cc33; animation-delay: 0.7s; }
+    .bulb:nth-child(4n+4) { background: #33adff; box-shadow: 0 0 8px #33adff; animation-delay: 1.05s; }
+    @keyframes glow { from { opacity: 0.45; transform: scale(0.9); } to { opacity: 1; transform: scale(1.1); } }
+    .xp-toolbar {
+      background: #e6eff8; border-bottom: 1px solid #a3b8cc; padding: 6px 10px;
+      display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+    .xp-tool-btn { cursor: pointer; padding: 3px 8px; border: 1px solid #7f9db9; background: #ffffff; color: #000; border-radius: 2px; }
+    .xp-tool-btn:hover { background: #dcebfa; border-color: #3b77bc; }
+
+    .login-screen { flex: 1; display: flex; justify-content: center; align-items: center; padding: 20px; }
+    .login-box {
+      width: 100%; max-width: 340px; background: #ece9d8; border: 2px solid #0054e3;
+      border-radius: 6px; box-shadow: 3px 3px 10px rgba(0,0,0,0.25); overflow: hidden;
+    }
+    .login-box-header { background: linear-gradient(180deg, #0997ff 0%, #0053ee 100%); color: #fff; font-weight: bold; padding: 6px 10px; }
+    .login-box-body { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .login-box-body label { display: flex; flex-direction: column; gap: 4px; color: #000; }
+    .login-box-body input { padding: 5px 7px; border: 2px inset #808080; background: #fff; outline: none; }
+    .login-error { color: #c00; font-size: 12px; min-height: 16px; }
+
+    .chat-screen { flex: 1; display: none; flex-direction: column; overflow: hidden; }
+    .messages {
+      flex: 1; margin: 8px; padding: 10px; background: #ffffff; border: 2px inset #808080;
+      overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
+    }
+    .msg { line-height: 1.4; word-wrap: break-word; white-space: pre-wrap; padding: 4px 6px; border-bottom: 1px dotted #dbe5f0; }
+    .msg-header { margin-bottom: 2px; font-size: 12px; }
+    .msg-sender { font-weight: bold; }
+    .msg-time { color: #667788; font-size: 11px; margin-left: 5px; }
+    .msg-text { color: #111; padding-left: 8px; }
+
+    .input-area { padding: 0 8px 8px 8px; display: flex; gap: 8px; align-items: stretch; }
+    textarea { flex: 1; height: 58px; padding: 6px; border: 2px inset #808080; background: #fff; color: #000; resize: none; outline: none; }
+    .xp-btn {
+      padding: 6px 14px; border: 1px solid #003c74; border-radius: 3px;
+      background: linear-gradient(180deg, #ffffff 0%, #ecebe5 86%, #d8d0c4 100%);
+      color: #000; font-weight: bold; cursor: pointer; box-shadow: inset 0 0 0 1px #fff;
+    }
+    .xp-btn:hover { border-color: #e68b2c; box-shadow: inset 0 0 2px #f8b330; }
+    .xp-btn:active { background: #e3e3db; }
+    .xp-send-btn { width: 95px; }
+
+    .xp-statusbar {
+      background: #e6eff8; border-top: 1px solid #a3b8cc; padding: 3px 10px;
+      font-size: 11px; color: #334455; display: flex; justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+
+<div class="snow-container" id="snowContainer"></div>
+
+<div class="xp-window">
+  <div class="xp-titlebar">
+    <div class="xp-title-left">
+      <span>🎄</span>
+      <span>Windows Messenger — Зимняя беседа</span>
+    </div>
+    <div class="xp-controls">
+      <div class="xp-btn-win">_</div>
+      <div class="xp-btn-win">□</div>
+      <div class="xp-btn-win xp-btn-close">✕</div>
+    </div>
+  </div>
+
+  <div class="garland" id="garland"></div>
+
+  <div class="login-screen" id="loginScreen">
+    <form class="login-box" id="loginForm">
+      <div class="login-box-header">🔑 Вход в систему</div>
+      <div class="login-box-body">
+        <label>Логин:<input type="text" id="loginInput" required autocomplete="username"></label>
+        <label>Пароль:<input type="password" id="passInput" required autocomplete="current-password"></label>
+        <div class="login-error" id="loginError"></div>
+        <button type="submit" class="xp-btn">Войти в чат</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="chat-screen" id="chatScreen">
+    <div class="xp-toolbar">
+      <span>❄️ Статус: <b>В сети</b></span>
+      <div style="display: flex; gap: 6px; align-items: center;">
+        <button type="button" class="xp-tool-btn" id="nickBtn" title="Сменить ник">Ник: ...</button>
+        <button type="button" class="xp-tool-btn" id="logoutBtn">Выйти</button>
+      </div>
+    </div>
+    <div class="messages" id="messages"></div>
+    <form class="input-area" id="chatForm">
+      <textarea id="msgInput" placeholder="Написать сообщение... (Enter — отправить, Shift+Enter — новая строка)" required></textarea>
+      <button type="submit" class="xp-btn xp-send-btn">Отправить</button>
+    </form>
+  </div>
+
+  <div class="xp-statusbar">
+    <span id="connStatus">Ожидание входа...</span>
+    <span>🔊 Звук: Вкл</span>
+  </div>
+</div>
+<script>
+  const snowContainer = document.getElementById("snowContainer");
+  const flakes = ["❄", "❅", "❆", "•"];
+  for (let i = 0; i < 35; i++) {
+    const flake = document.createElement("div");
+    flake.className = "snowflake";
+    flake.textContent = flakes[Math.floor(Math.random() * flakes.length)];
+    flake.style.left = Math.random() * 100 + "vw";
+    flake.style.fontSize = (10 + Math.random() * 12) + "px";
+    flake.style.animationDuration = (6 + Math.random() * 10) + "s";
+    flake.style.animationDelay = (-Math.random() * 10) + "s";
+    snowContainer.appendChild(flake);
+  }
+
+  const garland = document.getElementById("garland");
+  for (let i = 0; i < 18; i++) {
+    const bulb = document.createElement("div");
+    bulb.className = "bulb";
+    garland.appendChild(bulb);
+  }
+
+  const SUPABASE_URL = "https://supabase.co";
+  const SUPABASE_KEY = "sb_publishable_ohiqxS9cJYGqL4RoUErHiQ_MGGc4yTN";
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  const loginScreen = document.getElementById("loginScreen");
+  const chatScreen = document.getElementById("chatScreen");
+  const loginForm = document.getElementById("loginForm");
+  const loginError = document.getElementById("loginError");
+  const nickBtn = document.getElementById("nickBtn");
+  const logoutBtn = document.getElementById("logoutBtn");
+  const connStatus = document.getElementById("connStatus");
+  const messagesBox = document.getElementById("messages");
+  const chatForm = document.getElementById("chatForm");
+  const msgInput = document.getElementById("msgInput");
+
+  let currentUser = null;
+  let userColors = {};
+  let realtimeSub = null;
+
+  let audioCtx = null;
+  function playXpNotify() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      [587.33, 880.00].forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + i * 0.11);
+        gain.gain.setValueAtTime(0.15, now + i * 0.11);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.18);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + i * 0.11);
+        osc.stop(now + i * 0.11 + 0.18);
+      });
+    } catch (e) {}
+  }
+
+  async function loadUserColors() {
+    const { data } = await db.from('users').select('nickname, color');
+    if (data) data.forEach(u => { userColors[u.nickname] = u.color || '#003399'; });
+  }
+
+  async function enterChat(user) {
+    currentUser = user;
+    localStorage.setItem("xp_chat_session", JSON.stringify({ login: user.login, password: user.password }));
+    loginScreen.style.display = "none";
+    chatScreen.style.display = "flex";
+    nickBtn.textContent = "Ник: " + currentUser.nickname;
+    connStatus.textContent = "Подключено как " + currentUser.login;
+
+    await loadUserColors();
+    await loadMessages();
+
+    if (!realtimeSub) {
+      realtimeSub = db.channel('public:messages')
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
+          renderMessage(payload.new);
+          if (payload.new.sender !== currentUser.nickname) playXpNotify();
+        })
+        .subscribe();
+    }
+  }
+
+  (async function autoLogin() {
+    const saved = localStorage.getItem("xp_chat_session");
+    if (!saved) return;
+    try {
+      const creds = JSON.parse(saved);
+      const { data } = await db.from('users').select('*').eq('login', creds.login).eq('password', creds.password).single();
+      if (data) enterChat(data);
+    } catch (e) {}
+  })();
+
+  loginForm.onsubmit = async (e) => {
+    e.preventDefault();
+    loginError.textContent = "Проверка...";
+    const login = document.getElementById("loginInput").value.trim();
+    const password = document.getElementById("passInput").value;
+    const { data, error } = await db.from('users').select('*').eq('login', login).eq('password', password).single();
+    if (error || !data) {
+      loginError.textContent = "Неверный логин или пароль!";
+      return;
+    }
+    loginError.textContent = "";
+    enterChat(data);
+  };
+
+  nickBtn.onclick = async () => {
+    const newNick = prompt("Введите новый ник (обновится на всех устройствах):", currentUser.nickname);
+    if (!newNick || !newNick.trim() || newNick.trim() === currentUser.nickname) return;
+    const trimmed = newNick.trim();
+    const { error } = await db.from('users').update({ nickname: trimmed }).eq('id', currentUser.id);
+    if (error) { alert("Ошибка смены ника: " + error.message); return; }
+    currentUser.nickname = trimmed;
+    nickBtn.textContent = "Ник: " + trimmed;
+    await loadUserColors();
+    await loadMessages();
+  };
+
+  logoutBtn.onclick = () => {
+    localStorage.removeItem("xp_chat_session");
+    location.reload();
+  };
+
+  function renderMessage(msg) {
+    const div = document.createElement("div");
+    div.className = "msg";
+    const time = new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const isMine = msg.sender === currentUser.nickname;
+    const nickColor = userColors[msg.sender] || (isMine ? "#b91c1c" : "#0369a1");
+
+    div.innerHTML = `<div class="msg-header"><span class="msg-sender" style="color: ${nickColor}">${escapeHtml(msg.sender)}</span><span class="msg-time">[${time}]:</span></div><div class="msg-text">${escapeHtml(msg.text)}</div>`;
+    messagesBox.appendChild(div);
+    messagesBox.scrollTop = messagesBox.scrollHeight;
+  }
+
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  async function loadMessages() {
+    messagesBox.innerHTML = "";
+    const { data, error } = await db.from('messages').select('*').order('created_at', { ascending: true }).limit(100);
+    if (error) { alert("Ошибка загрузки: " + error.message); return; }
+    data.forEach(renderMessage);
+  }
+
+  async function sendMessage() {
+    const text = msgInput.value.trim();
+    if (!text || !currentUser) return;
+    msgInput.value = "";
+    const { error } = await db.from('messages').insert([{ sender: currentUser.nickname, text: text }]);
+    if (error) alert("Не удалось отправить: " + error.message);
+  }
+
+  chatForm.onsubmit = (e) => { e.preventDefault(); sendMessage(); };
+  msgInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  });
+</script>
+</body>
+</html>
