@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Зимний чат — Windows Messenger</title>
+  <title>Чат</title>
 <script>
   document.write('<script src="https://cdn.jsdelivr' + '.net/npm/@supabase/' + 'supabase-js@2"><\/script>');
 </script>
@@ -77,6 +77,8 @@
     .msg-sender { font-weight: bold; }
     .msg-time { color: #667788; font-size: 11px; margin-left: 5px; }
     .msg-text { color: #111; padding-left: 8px; }
+    .msg-text a { color: #0033cc; text-decoration: underline; word-break: break-all; }
+    .msg-text a:hover { color: #cc0000; }
 
     .input-area { padding: 0 8px 8px 8px; display: flex; gap: 8px; align-items: stretch; }
     textarea { flex: 1; height: 58px; padding: 6px; border: 2px inset #808080; background: #fff; color: #000; resize: none; outline: none; }
@@ -103,7 +105,7 @@
   <div class="xp-titlebar">
     <div class="xp-title-left">
       <span>🎄</span>
-      <span>Windows Messenger — Зимняя беседа</span>
+      <span>Messenger</span>
     </div>
     <div class="xp-controls">
       <div class="xp-btn-win">_</div>
@@ -128,7 +130,7 @@
 
   <div class="chat-screen" id="chatScreen">
     <div class="xp-toolbar">
-      <span>❄️ Статус: <b>В сети</b></span>
+            <span id="onlineStatus">🔴 Собеседник не в сети</span>
       <div style="display: flex; gap: 6px; align-items: center;">
         <button type="button" class="xp-tool-btn" id="nickBtn" title="Сменить ник">Ник: ...</button>
         <button type="button" class="xp-tool-btn" id="logoutBtn">Выйти</button>
@@ -178,6 +180,7 @@
   const nickBtn = document.getElementById("nickBtn");
   const logoutBtn = document.getElementById("logoutBtn");
   const connStatus = document.getElementById("connStatus");
+  const onlineStatus = document.getElementById("onlineStatus");
   const messagesBox = document.getElementById("messages");
   const chatForm = document.getElementById("chatForm");
   const msgInput = document.getElementById("msgInput");
@@ -224,12 +227,48 @@
     await loadMessages();
 
     if (!realtimeSub) {
-      realtimeSub = db.channel('public:messages')
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
-          renderMessage(payload.new);
-          if (payload.new.sender !== currentUser.nickname) playXpNotify();
-        })
-        .subscribe();
+      realtimeSub = db.channel('room:winter-chat', {
+        config: { presence: { key: currentUser.nickname } }
+      });
+
+      // 1. Новые сообщения
+      realtimeSub.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
+        renderMessage(payload.new);
+        if (payload.new.sender !== currentUser.nickname) playXpNotify();
+      });
+
+      // 2. Статус "В сети"
+      realtimeSub.on('presence', { event: 'sync' }, () => {
+        const state = realtimeSub.presenceState();
+        const onlineUsers = Object.keys(state).filter(name => name !== currentUser.nickname);
+        if (onlineUsers.length > 0) {
+          onlineStatus.innerHTML = "🟢 В сети: <b>" + escapeHtml(onlineUsers.join(", ")) + "</b>";
+        } else {
+          onlineStatus.innerHTML = "🔴 Собеседник не в сети";
+        }
+      });
+
+      // 3. Индикатор "печатает..."
+      let typingTimer = null;
+      realtimeSub.on('broadcast', { event: 'typing' }, ({ payload }) => {
+        if (payload.user === currentUser.nickname) return;
+        onlineStatus.innerHTML = "✍️ <b>" + escapeHtml(payload.user) + "</b> печатает...";
+        clearTimeout(typingTimer);
+        typingTimer = setTimeout(() => {
+          const state = realtimeSub.presenceState();
+          const onlineUsers = Object.keys(state).filter(name => name !== currentUser.nickname);
+          onlineStatus.innerHTML = onlineUsers.length > 0
+            ? "🟢 В сети: <b>" + escapeHtml(onlineUsers.join(", ")) + "</b>"
+            : "🔴 Собеседник не в сети";
+        }, 2000);
+      });
+
+      // Запуск канала и отправка своего статуса
+      realtimeSub.subscribe(async (status) => {
+        if (status === 'SUBSCRIBED') {
+          await realtimeSub.track({ online_at: new Date().toISOString() });
+        }
+      });
     }
   }
 
@@ -274,6 +313,12 @@
     location.reload();
   };
 
+  function formatMessageText(text) {
+    const safeText = escapeHtml(text);
+    const urlPattern = /(https?:\/\/[^\s<]+)/g;
+    return safeText.replace(urlPattern, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+  }
+
   function renderMessage(msg) {
     const div = document.createElement("div");
     div.className = "msg";
@@ -281,7 +326,7 @@
     const isMine = msg.sender === currentUser.nickname;
     const nickColor = userColors[msg.sender] || (isMine ? "#b91c1c" : "#0369a1");
 
-    div.innerHTML = `<div class="msg-header"><span class="msg-sender" style="color: ${nickColor}">${escapeHtml(msg.sender)}</span><span class="msg-time">[${time}]:</span></div><div class="msg-text">${escapeHtml(msg.text)}</div>`;
+    div.innerHTML = `<div class="msg-header"><span class="msg-sender" style="color: ${nickColor}">${escapeHtml(msg.sender)}</span><span class="msg-time">[${time}]:</span></div><div class="msg-text">${formatMessageText(msg.text)}</div>`;
     messagesBox.appendChild(div);
     messagesBox.scrollTop = messagesBox.scrollHeight;
   }
@@ -308,6 +353,19 @@
   }
 
   chatForm.onsubmit = (e) => { e.preventDefault(); sendMessage(); };
+    let lastTypeSent = 0;
+  msgInput.addEventListener("input", () => {
+    if (!realtimeSub || !currentUser) return;
+    const now = Date.now();
+    if (now - lastTypeSent > 1200) {
+      lastTypeSent = now;
+      realtimeSub.send({
+        type: 'broadcast',
+        event: 'typing',
+        payload: { user: currentUser.nickname }
+      });
+    }
+  });
   msgInput.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
   });
