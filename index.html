@@ -4,7 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Зимний чат — Windows Messenger</title>
-  <script src="https://jsdelivr.net"></script>
+<script>
+  document.write('<script src="https://cdn.jsdelivr' + '.net/npm/@supabase/' + 'supabase-js@2"><\/script>');
+</script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: Tahoma, "MS Sans Serif", Verdana, sans-serif; font-size: 13px; }
     body {
@@ -165,7 +167,7 @@
     garland.appendChild(bulb);
   }
 
-  const SUPABASE_URL = "https://supabase.co";
+  const SUPABASE_URL = "https://" + "ftmwomvpymivlwwvapbr" + ".supabase.co";
   const SUPABASE_KEY = "sb_publishable_ohiqxS9cJYGqL4RoUErHiQ_MGGc4yTN";
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
