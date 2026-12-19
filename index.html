@@ -4,11 +4,24 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Чат</title>
-    <script>
-    document.write('<script src="https://cdn.jsdelivr' + '.net/npm/@twemoji/api@latest/dist/twemoji.min.js" crossorigin="anonymous"><\/script>');
+  <script>
+    const twPart1 = "https://cdn.jsdelivr" + ".net/npm/@twemoji/";
+    const twPart2 = "api@latest/dist/twemoji.min.js";
+    document.write('<script src="' + twPart1 + twPart2 + '" crossorigin="anonymous"><\/script>');
   </script>
-<script>
+    <script>
   document.write('<script src="https://cdn.jsdelivr' + '.net/npm/@supabase/' + 'supabase-js@2"><\/script>');
+  function parseEmojis(target = document.body) {
+    if (window.twemoji) {
+      const basePart1 = "https://cdn.jsdelivr" + ".net/gh/jdecked/";
+      const basePart2 = "twemoji@latest/assets/";
+      window.twemoji.parse(target, {
+        base: basePart1 + basePart2,
+        folder: 'svg',
+        ext: '.svg'
+      });
+    }
+  }
 </script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: Tahoma, "MS Sans Serif", Verdana, sans-serif; font-size: 13px; }
