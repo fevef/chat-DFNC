@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Чат</title>
+    <script>
+    document.write('<script src="https://cdn.jsdelivr' + '.net/npm/@twemoji/api@latest/dist/twemoji.min.js" crossorigin="anonymous"><\/script>');
+  </script>
 <script>
   document.write('<script src="https://cdn.jsdelivr' + '.net/npm/@supabase/' + 'supabase-js@2"><\/script>');
 </script>
@@ -94,6 +97,13 @@
     .xp-statusbar {
       background: #e6eff8; border-top: 1px solid #a3b8cc; padding: 3px 10px;
       font-size: 11px; color: #334455; display: flex; justify-content: space-between;
+    }
+    img.emoji {
+      height: 1.15em;
+      width: 1.15em;
+      margin: 0 0.1em;
+      vertical-align: -0.2em;
+      display: inline-block;
     }
   </style>
 </head>
@@ -368,6 +378,17 @@
   });
   msgInput.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  });
+  window.addEventListener("load", () => {
+    parseEmojis();
+    const observer = new MutationObserver((mutations) => {
+      mutations.forEach((m) => {
+        m.addedNodes.forEach((node) => {
+          if (node.nodeType === 1) parseEmojis(node);
+        });
+      });
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
   });
 </script>
 </body>
