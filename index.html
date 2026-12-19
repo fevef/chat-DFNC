@@ -204,6 +204,10 @@
   const logoutBtn = document.getElementById("logoutBtn");
   const connStatus = document.getElementById("connStatus");
   const onlineStatus = document.getElementById("onlineStatus");
+  function setStatus(html) {
+    onlineStatus.innerHTML = html;
+    parseEmojis(onlineStatus);
+  }
   const messagesBox = document.getElementById("messages");
   const chatForm = document.getElementById("chatForm");
   const msgInput = document.getElementById("msgInput");
@@ -265,9 +269,9 @@
         const state = realtimeSub.presenceState();
         const onlineUsers = Object.keys(state).filter(name => name !== currentUser.nickname);
         if (onlineUsers.length > 0) {
-          onlineStatus.innerHTML = "🟢 В сети: <b>" + escapeHtml(onlineUsers.join(", ")) + "</b>";
+          setStatus("🟢 В сети: <b>" + escapeHtml(onlineUsers.join(", ")) + "</b>");
         } else {
-          onlineStatus.innerHTML = "🔴 Собеседник не в сети";
+          setStatus("🔴 Собеседник не в сети");
         }
       });
 
@@ -275,14 +279,14 @@
       let typingTimer = null;
       realtimeSub.on('broadcast', { event: 'typing' }, ({ payload }) => {
         if (payload.user === currentUser.nickname) return;
-        onlineStatus.innerHTML = "✍️ <b>" + escapeHtml(payload.user) + "</b> печатает...";
+        setStatus("✍️ <b>" + escapeHtml(payload.user) + "</b> печатает...");
         clearTimeout(typingTimer);
         typingTimer = setTimeout(() => {
           const state = realtimeSub.presenceState();
           const onlineUsers = Object.keys(state).filter(name => name !== currentUser.nickname);
-          onlineStatus.innerHTML = onlineUsers.length > 0
+          setStatus(onlineUsers.length > 0
             ? "🟢 В сети: <b>" + escapeHtml(onlineUsers.join(", ")) + "</b>"
-            : "🔴 Собеседник не в сети";
+            : "🔴 Собеседник не в сети");
         }, 2000);
       });
 
